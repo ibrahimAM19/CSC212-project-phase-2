@@ -30,12 +30,9 @@ public abstract class Person implements IPerson {
 
     @Override
     public void setPhoneNumber(String phoneNumber) {
-        if (phoneNumber == null ||
-                !phoneNumber.matches("[0-9]{10}")) {
-            throw new IllegalArgumentException(
-                    "Phone number must contain exactly 10 digits");
+    if (phoneNumber == null || !phoneNumber.matches("\\d{10}")) {
+            throw new IllegalArgumentException("Phone number must be exactly 10 digits.");
         }
-
         this.phoneNumber = phoneNumber;
     }
 
