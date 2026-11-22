@@ -1,13 +1,10 @@
 
 public class RideSharingSystem implements IRideSharingSystem {
 
-
-    //  Rider index
+    // Rider index
     private IBST<Integer, IRider> ridersById;
     private IBST<String, IBST<Integer, IRider>> ridersByName;
     private IBST<String, IBST<Integer, IRider>> ridersByHomeCity;
-
-
 
     // Driver index
     private IBST<Integer, IDriver> driversById;
@@ -20,8 +17,6 @@ public class RideSharingSystem implements IRideSharingSystem {
     private IBST<IDateTime, IBST<Integer, IRide>> ridesByPickupTime;
 
     private int nextRideId;
-
-
 
     public RideSharingSystem() {
 
@@ -39,7 +34,6 @@ public class RideSharingSystem implements IRideSharingSystem {
 
         nextRideId = 1;
     }
-
 
     // ---------------- CSV LOADING ----------------
 
@@ -61,14 +55,13 @@ public class RideSharingSystem implements IRideSharingSystem {
         return -1;
     }
 
-
     // ---------------- RIDERS ----------------
 
     @Override
     public boolean addRider(IRider rider) {
-        //Ibrahim
+        // Ibrahim
 
-        if(ridersById.findKey(rider.getId()))
+        if (ridersById.findKey(rider.getId()))
             return false;
 
         // add in tree 1 ID
@@ -76,46 +69,58 @@ public class RideSharingSystem implements IRideSharingSystem {
 
         // add in tree 2 Name
 
-        if(!ridersByName.findKey(rider.getName()))
+        if (!ridersByName.findKey(rider.getName()))
             ridersByName.insert(rider.getName(), new BST<Integer, IRider>());
 
-        ridersByName.retrieve().insert(rider.getId(),rider);
+        ridersByName.retrieve().insert(rider.getId(), rider);
 
         // add in tree 3 home City
-         if(!ridersByHomeCity.findKey(rider.getHomeCity()))
+        if (!ridersByHomeCity.findKey(rider.getHomeCity()))
             ridersByHomeCity.insert(rider.getHomeCity(), new BST<Integer, IRider>());
 
-        ridersByHomeCity.retrieve().insert(rider.getId(),rider);
+        ridersByHomeCity.retrieve().insert(rider.getId(), rider);
 
         return true;
 
-        }
-
-
-    
+    }
 
     @Override
     public IRider searchRiderById(int riderId) {
-        // TODO Ibrahim
+        // Ibrahim
+        if (ridersById.findKey(riderId))
+            return ridersById.retrieve();
         return null;
     }
 
     @Override
     public LinkedList<IRider> searchRidersByName(String fullName) {
-        // TODO Ibrahim
-        return new LinkedList<>();
+        // Ibrahim
+        LinkedList<IRider> l = new LinkedList<>();
+        if( ridersByName.findKey(fullName)){
+            IBST<Integer,IRider> innerBst = ridersByName.retrieve();
+            l = innerBst.inOrder();
+        }
+        return l;
     }
+
 
     @Override
     public LinkedList<IRider> searchRidersByHomeCity(String homeCity) {
-        // TODO Ibrahim
-        return new LinkedList<>();
+        // Ibrahim
+        LinkedList<IRider> l = new LinkedList<>();
+
+        if (ridersByHomeCity.findKey(homeCity)) {
+            IBST<Integer, IRider> innerBst = ridersByHomeCity.retrieve();
+            l = innerBst.inOrder();
+        }
+
+        return l;
     }
 
     @Override
     public LinkedList<IRider> getAllRiders() {
-        // TODO Ibrahim
-        return new LinkedList<>();
+        // Ibrahim
+        return ridersById.inOrder();
     }
 
     @Override
@@ -124,52 +129,59 @@ public class RideSharingSystem implements IRideSharingSystem {
         return false;
     }
 
-
     // ---------------- DRIVERS ----------------
 
     @Override
     public boolean addDriver(IDriver driver) {
-        //  Ibrahim
-        
-    // Check duplicate ID or vehicle plate
-    if (driversById.findKey(driver.getId()) || driversByPlate.findKey(driver.getVehiclePlate()))
-        return false;
+        // Ibrahim
 
-    // Add in tree 1: ID
-    driversById.insert(driver.getId(), driver);
+        // Check duplicate ID or vehicle plate
+        if (driversById.findKey(driver.getId()) || driversByPlate.findKey(driver.getVehiclePlate()))
+            return false;
 
-    // Add in tree 2: Vehicle Plate 
-    driversByPlate.insert(driver.getVehiclePlate(), driver);
+        // Add in tree 1: ID
+        driversById.insert(driver.getId(), driver);
 
-    // Add in tree 3: Vehicle Type
-    if (!driversByVehicleType.findKey(driver.getVehicleType()))
-        
-        driversByVehicleType.insert(driver.getVehicleType(), new BST<Integer, IDriver>());
+        // Add in tree 2: Vehicle Plate
+        driversByPlate.insert(driver.getVehiclePlate(), driver);
 
-    driversByVehicleType.retrieve().insert(driver.getId(), driver);
+        // Add in tree 3: Vehicle Type
+        if (!driversByVehicleType.findKey(driver.getVehicleType()))
 
-    return true;
+            driversByVehicleType.insert(driver.getVehicleType(), new BST<Integer, IDriver>());
+
+        driversByVehicleType.retrieve().insert(driver.getId(), driver);
+
+        return true;
     }
-
-    
 
     @Override
     public IDriver searchDriverById(int driverId) {
-        // TODO Ibrahim
+        // Ibrahim
+        if (driversById.findKey(driverId))
+            return driversById.retrieve();
+
         return null;
     }
 
+
     @Override
-    public LinkedList<IDriver> searchDriversByVehicleType(
-            VehicleType vehicleType) {
-        // TODO Ibrahim
-        return new LinkedList<>();
+    public LinkedList<IDriver> searchDriversByVehicleType(VehicleType vehicleType) {
+        // Ibrahim
+        LinkedList<IDriver> l = new LinkedList<>();
+
+        if (driversByVehicleType.findKey(vehicleType)) {
+            IBST<Integer, IDriver> innerBst = driversByVehicleType.retrieve();
+            l = innerBst.inOrder();
+        }
+
+        return l;
     }
 
     @Override
     public LinkedList<IDriver> getAllDrivers() {
-        // TODO Ibrahim
-        return new LinkedList<>();
+        //Ibrahim
+        return driversById.inOrder();
     }
 
     @Override
@@ -178,17 +190,18 @@ public class RideSharingSystem implements IRideSharingSystem {
         return false;
     }
 
-
     // ---------------- RIDES ----------------
 
     @Override
-    public int schedulePrivateRide(String pickupLocation,String dropoffLocation,ITimeSlot timeSlot,int riderId,int driverId) {
+    public int schedulePrivateRide(String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int riderId,
+            int driverId) {
         // TODO Bader
         return -1;
     }
 
     @Override
-    public int scheduleSharedRide(String pickupLocation,String dropoffLocation,ITimeSlot timeSlot,int[] riderIds,int driverId) {
+    public int scheduleSharedRide(String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int[] riderIds,
+            int driverId) {
         // TODO Bader
         return -1;
     }
@@ -238,7 +251,6 @@ public class RideSharingSystem implements IRideSharingSystem {
         // TODO Bader
         return new LinkedList<>();
     }
-
 
     // ---------------- TREE STATISTICS ----------------
 
