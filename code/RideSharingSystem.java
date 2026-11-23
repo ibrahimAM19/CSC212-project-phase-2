@@ -96,13 +96,12 @@ public class RideSharingSystem implements IRideSharingSystem {
     public LinkedList<IRider> searchRidersByName(String fullName) {
         // Ibrahim
         LinkedList<IRider> l = new LinkedList<>();
-        if( ridersByName.findKey(fullName)){
-            IBST<Integer,IRider> innerBst = ridersByName.retrieve();
+        if (ridersByName.findKey(fullName)) {
+            IBST<Integer, IRider> innerBst = ridersByName.retrieve();
             l = innerBst.inOrder();
         }
         return l;
     }
-
 
     @Override
     public LinkedList<IRider> searchRidersByHomeCity(String homeCity) {
@@ -126,7 +125,51 @@ public class RideSharingSystem implements IRideSharingSystem {
     @Override
     public boolean removeRider(int riderId) {
         // TODO Ibrahim
-        return false;
+        // loop through each ride 
+        // if private them canel it
+        // if shared remve paticipant then if no rider left remove the ride ot self
+        IRider rider = searchRiderById(riderId);
+        if (rider == null) {
+            return false;
+        }
+        LinkedList<IRide> rides = rider.getSchedule().inOrder();
+        if (!rides.empty()) {
+            rides.findFirst();
+            while(!rides.last()){
+                IRide r = rides.retrieve();
+                if (r instanceof IPrivateRide){
+                    IPrivateRide pr = (IPrivateRide) r;
+                    cancelRide(pr.getRideId());
+                }
+                else{
+                    ISharedRide sr = (ISharedRide) r;
+                    sr.removeParticipantById(riderId);
+                    rider.getSchedule().removeKey(sr.getTimeSlot());
+                    if (sr.isEmpty())
+                        cancelRide(sr.getRideId());
+                }
+                rides.findNext();
+            }
+        // repeat for last ride
+                IRide r = rides.retrieve();
+                if (r instanceof IPrivateRide){
+                    IPrivateRide pr = (IPrivateRide) r;
+                    cancelRide(pr.getRideId());
+                }
+                else{
+                    ISharedRide sr = (ISharedRide) r;
+                    sr.removeParticipantById(riderId);
+                    rider.getSchedule().removeKey(sr.getTimeSlot());
+                    if (sr.isEmpty())
+                        cancelRide(sr.getRideId());
+                }
+            }
+        
+        // delete the rider from the riders index
+        ridersById.removeKey(riderId);
+        removeFromNestedTree(ridersByHomeCity, rider.getHomeCity(), riderId);
+        removeFromNestedTree(ridersByName, rider.getName(), riderId);
+        return true;
     }
 
     // ---------------- DRIVERS ----------------
@@ -164,7 +207,6 @@ public class RideSharingSystem implements IRideSharingSystem {
         return null;
     }
 
-
     @Override
     public LinkedList<IDriver> searchDriversByVehicleType(VehicleType vehicleType) {
         // Ibrahim
@@ -180,15 +222,66 @@ public class RideSharingSystem implements IRideSharingSystem {
 
     @Override
     public LinkedList<IDriver> getAllDrivers() {
-        //Ibrahim
+        // Ibrahim
         return driversById.inOrder();
     }
+  
 
     @Override
     public boolean removeDriver(int driverId) {
-        // TODO Ibrahim
-        return false;
+        // Ibrahim
+
+        // 1. Find the driver
+        IDriver d = searchDriverById(driverId);
+
+        if (d == null)
+            return false;
+
+        // 2. Get all rides
+        LinkedList<IRide> rides = d.getSchedule().inOrder();
+
+        // 3. Cancel all of the driver's rides
+        if (!rides.empty()) {
+            rides.findFirst();
+
+            while (!rides.last()) {
+                IRide ride = rides.retrieve();
+                cancelRide(ride.getRideId());
+
+                rides.findNext();
+            }
+            // repate for last ride
+                 IRide ride = rides.retrieve();
+                cancelRide(ride.getRideId());
+                
+        }
+
+        // 4. Remove driver from all three indexes
+        driversById.removeKey(driverId);
+        driversByPlate.removeKey(d.getVehiclePlate());
+        removeFromNestedTree(driversByVehicleType,d.getVehicleType(),driverId);
+        return true;
     }
+
+
+
+    private <K extends Comparable<K>, T> boolean removeFromNestedTree(IBST<K, IBST<Integer, T>> outerTree,K outerKey,int innerKey) {
+        // this method remove form a nested tree, if the inner tree is empty after the remove it will remove the outer key as well
+
+        if (!outerTree.findKey(outerKey))
+            return false;
+
+        IBST<Integer, T> innerTree = outerTree.retrieve();
+
+        if (!innerTree.removeKey(innerKey))
+            return false;
+
+        if (innerTree.empty())
+            outerTree.removeKey(outerKey);
+
+        return true;
+    }
+
 
     // ---------------- RIDES ----------------
 
