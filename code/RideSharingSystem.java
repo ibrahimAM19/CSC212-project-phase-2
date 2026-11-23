@@ -1,3 +1,6 @@
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
 
 public class RideSharingSystem implements IRideSharingSystem {
 
@@ -38,23 +41,150 @@ public class RideSharingSystem implements IRideSharingSystem {
     // ---------------- CSV LOADING ----------------
 
     @Override
-    public int loadRidersFromCSV(String ridersFilePath) {
-        // TODO Ibrahim
-        return -1;
+    public  int loadRidersFromCSV(String ridersFilePath) {
+        //  Ibrahim
+          int id =1,count=0;
+        try {
+            BufferedReader file = new BufferedReader(new FileReader(ridersFilePath));
+          
+            String line = file.readLine();
+
+            while (line!= null) {
+                System.out.println(line);
+                String[] args = line.trim().split(",");
+                try{
+                    IRider rider = new Rider(id,args[0].trim(),args[1].trim(),args[2].trim(),args[3].trim());
+
+                    if( addRider(rider) ){
+                        count++;
+                        id++;
+                    }
+                } catch (Exception e){
+                    // Skip invalid rider
+                }
+
+                line = file.readLine();
+            }
+            
+            file.close();
+        } 
+        catch (IOException e) {
+           return -1;
+        }
+        
+        return count;
     }
+
 
     @Override
     public int loadDriversFromCSV(String driversFilePath) {
-        // TODO Ibrahim
-        return -1;
-    }
+        // Ibrahim
+        int id = 1, count = 0;
 
+        try {
+            BufferedReader file = new BufferedReader(new FileReader(driversFilePath));
+            String line = file.readLine();
+
+            while (line != null) {
+                String[] args = line.split(",");
+
+                
+                try {
+                    IDriver driver = new Driver(id, args[0].trim(),args[1].trim(), args[2].trim(),VehicleType.valueOf(args[3].trim()));
+
+                    if (addDriver(driver))
+                        id++;
+                        count++;
+
+                } catch (Exception e) {
+                    // Skip invalid driver
+                }
+                
+
+                
+                line = file.readLine();
+            }
+
+            file.close();
+
+        } catch (IOException e) {
+            return -1;
+        }
+
+        return count;
+    }
     @Override
     public int loadRidesFromCSV(String ridesFilePath) {
-        // TODO Bader
-        return -1;
-    }
+        // ibrahim
+        int count = 0;
 
+        try {
+
+            BufferedReader file = new BufferedReader(new FileReader(ridesFilePath));
+            String line = file.readLine();
+
+            while (line != null) {
+                String[] args = line.split(",");
+
+                try {
+                    String type = args[0].trim();
+                    String pickup = args[1].trim();
+                    String dropoff = args[4].trim();
+
+                    IDateTime start = parseDateTime(args[2].trim());
+                    IDateTime end = parseDateTime(args[3].trim());
+                    ITimeSlot timeSlot = new TimeSlot(start,end);
+
+                    int driverId = Integer.parseInt(args[5].trim());
+
+                    if (type.equals("PRIVATE")) {
+                        int riderId = Integer.parseInt(args[6].trim());
+
+                        if (schedulePrivateRide(pickup,dropoff,timeSlot,riderId,driverId) != -1)
+                            count++;
+                    }
+                    else if (type.equals("SHARED")) {
+                        String[] ids = args[6].split(";");
+                        int[] riderIds = new int[ids.length];
+
+                        for (int i = 0; i < ids.length; i++)
+                            riderIds[i] = Integer.parseInt(ids[i].trim());
+
+                        if (scheduleSharedRide(pickup,dropoff,timeSlot,riderIds,driverId) != -1)
+                            count++;
+                    }
+
+                } catch (Exception e) {
+                    // Skip invalid ride
+                }
+
+                line = file.readLine();
+            }
+
+            file.close();
+
+        } catch (IOException e) {
+            return -1;
+        }
+
+        return count;
+    }
+    private IDateTime parseDateTime(String dateTime) {
+
+    String[] parts = dateTime.split(" ");
+
+    String[] date = parts[0].split("/");
+    String[] time = parts[1].split(":");
+
+    int month = Integer.parseInt(date[0]);
+    int day = Integer.parseInt(date[1]);
+    int year = Integer.parseInt(date[2]);
+
+    int hour = Integer.parseInt(time[0]);
+    int minute = Integer.parseInt(time[1]);
+
+    return new DateTime(year,month,day,hour,minute);
+    }
     // ---------------- RIDERS ----------------
 
     @Override
