@@ -41,89 +41,94 @@ public class RideSharingSystem implements IRideSharingSystem {
     // ---------------- CSV LOADING ----------------
 
     @Override
-    public  int loadRidersFromCSV(String ridersFilePath) {
-        //  Ibrahim
-          int id =1,count=0;
+
+    public int loadRidersFromCSV(String ridersFilePath) {
+        
+        int count = 0;
         try {
             BufferedReader file = new BufferedReader(new FileReader(ridersFilePath));
-          
-            String line = file.readLine();
+            String line;
 
-            while (line!= null) {
-                System.out.println(line);
-                String[] args = line.trim().split(",");
-                try{
-                    IRider rider = new Rider(id,args[0].trim(),args[1].trim(),args[2].trim(),args[3].trim());
-
-                    if( addRider(rider) ){
-                        count++;
-                        id++;
-                    }
-                } catch (Exception e){
-                    // Skip invalid rider
+            while ((line = file.readLine()) != null) {
+                
+                String[] fields = line.split(",", -1);
+                if (fields.length != 5) {
+                    continue;
                 }
 
-                line = file.readLine();
-            }
-            
-            file.close();
-        } 
-        catch (IOException e) {
-           return -1;
-        }
-        
-        return count;
-    }
-
-
-    @Override
-    public int loadDriversFromCSV(String driversFilePath) {
-        // Ibrahim
-        int id = 1, count = 0;
-
-        try {
-            BufferedReader file = new BufferedReader(new FileReader(driversFilePath));
-            String line = file.readLine();
-
-            while (line != null) {
-                String[] args = line.split(",");
-
-                
                 try {
-                    IDriver driver = new Driver(id, args[0].trim(),args[1].trim(), args[2].trim(),VehicleType.valueOf(args[3].trim()));
+                    int id = Integer.parseInt(fields[0].trim());
+                    String name = fields[1].trim();
+                    String email = fields[2].trim();
+                    String phone = fields[3].trim();
+                    String city = fields[4].trim();
 
-                    if (addDriver(driver))
-                        id++;
+                    IRider rider = new Rider(id, name, email, phone, city);
+                    if (addRider(rider)) {
                         count++;
-
-                } catch (Exception e) {
-                    // Skip invalid driver
+                    }
+                } catch (IllegalArgumentException e) {
+                    // Skip invalid rider records.
                 }
-                
-
-                
-                line = file.readLine();
             }
-
             file.close();
-
         } catch (IOException e) {
             return -1;
         }
 
         return count;
     }
+
+
+    @Override
+    public int loadDriversFromCSV(String driversFilePath) {
+        int count = 0;
+        BufferedReader file;
+        try {
+            file = new BufferedReader(new FileReader(driversFilePath));
+            String line;
+
+            while ((line = file.readLine()) != null) {
+               
+                String[] fields = line.split(",", -1);
+                if (fields.length != 5) {
+                    continue;
+                }
+
+                try {
+                    int id = Integer.parseInt(fields[0].trim());
+                    String name = fields[1].trim();
+                    String phone = fields[2].trim();
+                    String plate = fields[3].trim();
+                    VehicleType type = VehicleType.valueOf(fields[4].trim());
+
+                    IDriver driver = new Driver(id, name, phone, plate, type);
+                    if (addDriver(driver)) {
+                        count++;
+                    }
+                } catch (IllegalArgumentException e) {
+                    // Skip rows with invalid IDs, phone numbers, plates, or vehicle types.
+                }
+            }
+            file.close();
+        } catch (IOException e) {
+            return -1;
+        }
+        
+        return count;
+}
+    
     @Override
     public int loadRidesFromCSV(String ridesFilePath) {
         // ibrahim
         int count = 0;
-
+        BufferedReader file = null;
         try {
 
-            BufferedReader file = new BufferedReader(new FileReader(ridesFilePath));
+            file = new BufferedReader(new FileReader(ridesFilePath));
             String line = file.readLine();
 
-            while (line != null) {
+            while ((line = file.readLine()) != null) {
                 String[] args = line.split(",");
 
                 try {
@@ -157,8 +162,6 @@ public class RideSharingSystem implements IRideSharingSystem {
                 } catch (Exception e) {
                     // Skip invalid ride
                 }
-
-                line = file.readLine();
             }
 
             file.close();
@@ -254,7 +257,7 @@ public class RideSharingSystem implements IRideSharingSystem {
 
     @Override
     public boolean removeRider(int riderId) {
-        // TODO Ibrahim
+        // Ibrahim
         // loop through each ride 
         // if private them canel it
         // if shared remve paticipant then if no rider left remove the ride ot self
