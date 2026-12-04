@@ -43,13 +43,25 @@ public class RideSharingSystem implements IRideSharingSystem {
     @Override
 
     public int loadRidersFromCSV(String ridersFilePath) {
-        
-        int count = 0;
+
+    int rowCount = 0;
+
+    try {
+        BufferedReader file = new BufferedReader(new FileReader(ridersFilePath));
+        while (file.readLine() != null) {
+            rowCount++;
+        }
+        file.close();
+    } catch (IOException e) {
+        return -1;
+    }
+    IRider[] riders = new IRider[rowCount];
+    int count = 0;
         try {
             BufferedReader file = new BufferedReader(new FileReader(ridersFilePath));
+            
             String line;
-
-            while ((line = file.readLine()) != null) {
+            while (( line = file.readLine()) != null) {
                 
                 String[] fields = line.split(",", -1);
                 if (fields.length != 5) {
@@ -64,24 +76,51 @@ public class RideSharingSystem implements IRideSharingSystem {
                     String city = fields[4].trim();
 
                     IRider rider = new Rider(id, name, email, phone, city);
-                    if (addRider(rider)) {
-                        count++;
-                    }
+                    riders[count++] = rider;
                 } catch (IllegalArgumentException e) {
                     // Skip invalid rider records.
                 }
             }
             file.close();
+            addbalanced(0, count - 1, riders);
         } catch (IOException e) {
             return -1;
         }
 
         return count;
     }
+    private <T> void addbalanced(int low, int high, T[] array) {
+        // Ibrahim
+        // array is sorted so we can apply binary search to add elements in a balanced way.
+        // becuase binary produces a balanced tree if the array is sorted
+        if (low > high) {
+            return;
+        }
+        int mid = (low + high) / 2;
+        if (array[mid] instanceof IRider) {
+            addRider((IRider) array[mid]);
+        } else if (array[mid] instanceof IDriver) {
+            addDriver((IDriver) array[mid]);
+        }
+        addbalanced(low, mid - 1, array);
+        addbalanced(mid + 1, high, array);
+    }
 
 
     @Override
     public int loadDriversFromCSV(String driversFilePath) {
+    int rowCount = 0;
+
+    try {
+        BufferedReader file = new BufferedReader(new FileReader(driversFilePath));
+        while (file.readLine() != null) {
+            rowCount++;
+        }
+        file.close();
+    } catch (IOException e) {
+        return -1;
+    }
+    IDriver[] drivers = new IDriver[rowCount];
         int count = 0;
         BufferedReader file;
         try {
@@ -103,9 +142,7 @@ public class RideSharingSystem implements IRideSharingSystem {
                     VehicleType type = VehicleType.valueOf(fields[4].trim());
 
                     IDriver driver = new Driver(id, name, phone, plate, type);
-                    if (addDriver(driver)) {
-                        count++;
-                    }
+                    drivers[count++] = driver;
                 } catch (IllegalArgumentException e) {
                     // Skip rows with invalid IDs, phone numbers, plates, or vehicle types.
                 }
@@ -114,7 +151,7 @@ public class RideSharingSystem implements IRideSharingSystem {
         } catch (IOException e) {
             return -1;
         }
-        
+        addbalanced(0, count - 1, drivers);
         return count;
 }
     
