@@ -163,7 +163,7 @@ public class RideSharingSystem implements IRideSharingSystem {
         try {
 
             file = new BufferedReader(new FileReader(ridesFilePath));
-            String line = file.readLine();
+            String line;
 
             while ((line = file.readLine()) != null) {
                 String[] args = line.split(",");
