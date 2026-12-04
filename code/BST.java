@@ -191,8 +191,9 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
 
         BSTNode<K, T> p = root;
         int num = 0;
-        int c = key.compareTo(p.key);
+       
         while (p != null) {
+            int c = key.compareTo(p.key);
             num++;
             if (c == 0)
                 return num;

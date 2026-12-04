@@ -89,22 +89,7 @@ public class RideSharingSystem implements IRideSharingSystem {
 
         return count;
     }
-    private <T> void addbalanced(int low, int high, T[] array) {
-        // Ibrahim
-        // array is sorted so we can apply binary search to add elements in a balanced way.
-        // becuase binary produces a balanced tree if the array is sorted
-        if (low > high) {
-            return;
-        }
-        int mid = (low + high) / 2;
-        if (array[mid] instanceof IRider) {
-            addRider((IRider) array[mid]);
-        } else if (array[mid] instanceof IDriver) {
-            addDriver((IDriver) array[mid]);
-        }
-        addbalanced(low, mid - 1, array);
-        addbalanced(mid + 1, high, array);
-    }
+
 
 
     @Override
@@ -154,7 +139,25 @@ public class RideSharingSystem implements IRideSharingSystem {
         addbalanced(0, count - 1, drivers);
         return count;
 }
-    
+        private <T> int addbalanced(int low, int high, T[] array) {
+        // Ibrahim
+        // array is sorted so we can apply binary search to add elements in a balanced way.
+        // becuase binary produces a balanced tree if the array is sorted
+        if (low > high) {
+            return 0;
+        }
+        int mid = (low + high) / 2;
+        if (array[mid] instanceof IRider) {
+           if (addRider((IRider) array[mid])) {
+                return 1;
+            }
+        } else if (array[mid] instanceof IDriver) {
+            if (addDriver((IDriver) array[mid])) {
+                return 1;
+            }
+        }
+        return addbalanced(low, mid - 1, array) + addbalanced(mid + 1, high, array);
+    }
     @Override
     public int loadRidesFromCSV(String ridesFilePath) {
         // ibrahim
