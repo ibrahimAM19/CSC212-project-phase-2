@@ -71,6 +71,10 @@ public class LinkedList<T>  {
 	}
 	
 	public void print() {
+		if (empty()) {
+			System.out.println("List is empty");
+			return;
+		}
 		findFirst();
 		while (!last()) {
 			System.out.println(current.data);
@@ -78,14 +82,6 @@ public class LinkedList<T>  {
 		}
 		System.out.println(current.data);
 	}
-	public int size(){
-		current = head;
-		int size = 0;
-		while (current != null){
-			current = current.next;
-			size++;
-		}
-		return  size;
-	}
+	
 	
 }
