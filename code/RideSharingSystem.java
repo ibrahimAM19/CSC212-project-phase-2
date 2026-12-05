@@ -456,85 +456,319 @@ public class RideSharingSystem implements IRideSharingSystem {
     }
 
 
-    // ---------------- RIDES ----------------
+        // ---------------- RIDES ----------------
 
     @Override
     public int schedulePrivateRide(String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int riderId,
             int driverId) {
-        // TODO Bader
-        return -1;
+
+        if (pickupLocation == null || dropoffLocation == null || timeSlot == null)
+            return -1;
+
+        IRider rider = searchRiderById(riderId);
+        IDriver driver = searchDriverById(driverId);
+        if (rider == null || driver == null)
+            return -1;
+
+        if (rider.getSchedule().findKey(timeSlot) || driver.getSchedule().findKey(timeSlot))
+            return -1;
+
+        int id = nextRideId;
+        nextRideId++;
+        IRide ride = new PrivateRide(id, pickupLocation, dropoffLocation, timeSlot, rider, driver);
+
+        ridesById.insert(id, ride);
+
+        if (!ridesByPickupLocation.findKey(pickupLocation))
+            ridesByPickupLocation.insert(pickupLocation, new BST<Integer, IRide>());
+        ridesByPickupLocation.retrieve().insert(id, ride);
+
+        if (!ridesByPickupTime.findKey(timeSlot.getStart()))
+            ridesByPickupTime.insert(timeSlot.getStart(), new BST<Integer, IRide>());
+        ridesByPickupTime.retrieve().insert(id, ride);
+
+        driver.getSchedule().insert(timeSlot, ride);
+        rider.getSchedule().insert(timeSlot, ride);
+
+        return id;
     }
 
     @Override
     public int scheduleSharedRide(String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int[] riderIds,
             int driverId) {
-        // TODO Bader
-        return -1;
+
+        if (pickupLocation == null || dropoffLocation == null || timeSlot == null
+                || riderIds == null || riderIds.length < 2)
+            return -1;
+
+        IDriver driver = searchDriverById(driverId);
+        if (driver == null || driver.getSchedule().findKey(timeSlot))
+            return -1;
+
+        IRider[] riders = new IRider[riderIds.length];
+        for (int i = 0; i < riderIds.length; i++) {
+            for (int j = 0; j < i; j++)
+                if (riderIds[i] == riderIds[j])
+                    return -1;
+
+            riders[i] = searchRiderById(riderIds[i]);
+            if (riders[i] == null || riders[i].getSchedule().findKey(timeSlot))
+                return -1;
+        }
+
+        int id = nextRideId;
+        nextRideId++;
+        SharedRide ride = new SharedRide(id, pickupLocation, dropoffLocation, timeSlot, driver);
+
+        for (int i = 0; i < riders.length; i++) {
+            ride.addParticipant(riders[i]);
+            riders[i].getSchedule().insert(timeSlot, ride);
+        }
+
+        ridesById.insert(id, ride);
+
+        if (!ridesByPickupLocation.findKey(pickupLocation))
+            ridesByPickupLocation.insert(pickupLocation, new BST<Integer, IRide>());
+        ridesByPickupLocation.retrieve().insert(id, ride);
+
+        if (!ridesByPickupTime.findKey(timeSlot.getStart()))
+            ridesByPickupTime.insert(timeSlot.getStart(), new BST<Integer, IRide>());
+        ridesByPickupTime.retrieve().insert(id, ride);
+
+        driver.getSchedule().insert(timeSlot, ride);
+
+        return id;
     }
 
     @Override
     public boolean cancelRide(int rideId) {
-        // TODO Bader
-        return false;
+        if (!ridesById.findKey(rideId))
+            return false;
+
+        IRide ride = ridesById.retrieve();
+
+        ridesById.removeKey(rideId);
+        removeFromNestedTree(ridesByPickupLocation, ride.getPickupLocation(), rideId);
+        removeFromNestedTree(ridesByPickupTime, ride.getTimeSlot().getStart(), rideId);
+        ride.getDriver().getSchedule().removeKey(ride.getTimeSlot());
+
+        if (ride instanceof IPrivateRide) {
+            IPrivateRide pr = (IPrivateRide) ride;
+            pr.getRider().getSchedule().removeKey(ride.getTimeSlot());
+        } else {
+            ISharedRide sr = (ISharedRide) ride;
+            LinkedList<IRider> participants = sr.getParticipants();
+
+            if (!participants.empty()) {
+                participants.findFirst();
+                while (true) {
+                    participants.retrieve().getSchedule().removeKey(ride.getTimeSlot());
+                    if (participants.last())
+                        break;
+                    participants.findNext();
+                }
+            }
+        }
+
+        return true;
     }
 
     @Override
     public LinkedList<IRide> searchRidesByPickupLocation(String pickupLocation) {
-        // TODO Bader
+        if (pickupLocation != null && ridesByPickupLocation.findKey(pickupLocation))
+            return ridesByPickupLocation.retrieve().inOrder();
+
         return new LinkedList<>();
     }
 
     @Override
     public LinkedList<IRide> searchRidesByRiderName(String riderName) {
-        // TODO Bader
-        return new LinkedList<>();
+        IBST<Integer, IRide> found = new BST<>();
+
+        if (riderName != null && ridersByName.findKey(riderName)) {
+            LinkedList<IRider> riders = ridersByName.retrieve().inOrder();
+
+            riders.findFirst();
+            while (true) {
+                LinkedList<IRide> rides = riders.retrieve().getSchedule().inOrder();
+
+                if (!rides.empty()) {
+                    rides.findFirst();
+                    while (true) {
+                        IRide r = rides.retrieve();
+                        found.insert(r.getRideId(), r);
+                        if (rides.last())
+                            break;
+                        rides.findNext();
+                    }
+                }
+
+                if (riders.last())
+                    break;
+                riders.findNext();
+            }
+        }
+
+        return found.inOrder();
     }
 
     @Override
     public LinkedList<IRider> getSharedRideParticipants(int rideId) {
-        // TODO Bader
+        if (ridesById.findKey(rideId)) {
+            IRide ride = ridesById.retrieve();
+            if (ride instanceof ISharedRide)
+                return ((ISharedRide) ride).getParticipants();
+        }
+
         return new LinkedList<>();
     }
 
     @Override
     public LinkedList<IRide> getAllRidesAlphabetically() {
-        // TODO Bader
-        return new LinkedList<>();
+        LinkedList<IRide> result = new LinkedList<>();
+        LinkedList<IBST<Integer, IRide>> groups = ridesByPickupLocation.inOrder();
+
+        if (groups.empty())
+            return result;
+
+        groups.findFirst();
+        while (true) {
+            LinkedList<IRide> rides = groups.retrieve().inOrder();
+
+            rides.findFirst();
+            while (true) {
+                result.insert(rides.retrieve());
+                if (rides.last())
+                    break;
+                rides.findNext();
+            }
+
+            if (groups.last())
+                break;
+            groups.findNext();
+        }
+
+        return result;
     }
 
     @Override
     public LinkedList<IRide> searchRidesByPickupTimeRange(
             IDateTime from,
             IDateTime to) {
-        // TODO Bader
-        return new LinkedList<>();
+
+        LinkedList<IRide> result = new LinkedList<>();
+
+        if (from == null || to == null)
+            return result;
+
+        LinkedList<IBST<Integer, IRide>> groups = ridesByPickupTime.rangeSearch(from, to);
+
+        if (groups.empty())
+            return result;
+
+        groups.findFirst();
+        while (true) {
+            LinkedList<IRide> rides = groups.retrieve().inOrder();
+
+            rides.findFirst();
+            while (true) {
+                result.insert(rides.retrieve());
+                if (rides.last())
+                    break;
+                rides.findNext();
+            }
+
+            if (groups.last())
+                break;
+            groups.findNext();
+        }
+
+        return result;
     }
 
     @Override
     public LinkedList<IDriver> findAvailableDrivers(
             ITimeSlot timeSlot,
             VehicleType vehicleType) {
-        // TODO Bader
-        return new LinkedList<>();
+
+        LinkedList<IDriver> result = new LinkedList<>();
+
+        if (timeSlot == null || vehicleType == null || !driversByVehicleType.findKey(vehicleType))
+            return result;
+
+        LinkedList<IDriver> drivers = driversByVehicleType.retrieve().inOrder();
+
+        drivers.findFirst();
+        while (true) {
+            IDriver d = drivers.retrieve();
+            if (!d.getSchedule().findKey(timeSlot))
+                result.insert(d);
+
+            if (drivers.last())
+                break;
+            drivers.findNext();
+        }
+
+        return result;
     }
 
     // ---------------- TREE STATISTICS ----------------
 
     @Override
     public int nbKeyCompRiderById(int riderId) {
-        // TODO Bader
-        return -1;
+        return ridersById.nbKeyComp(riderId);
     }
 
     @Override
     public int indexSize(IndexName index) {
-        // TODO Bader
-        return -1;
+        switch (index) {
+            case RIDERS_BY_ID:
+                return ridersById.size();
+            case RIDERS_BY_NAME:
+                return ridersByName.size();
+            case RIDERS_BY_HOME_CITY:
+                return ridersByHomeCity.size();
+            case DRIVERS_BY_ID:
+                return driversById.size();
+            case DRIVERS_BY_PLATE:
+                return driversByPlate.size();
+            case DRIVERS_BY_VEHICLE_TYPE:
+                return driversByVehicleType.size();
+            case RIDES_BY_ID:
+                return ridesById.size();
+            case RIDES_BY_PICKUP_LOCATION:
+                return ridesByPickupLocation.size();
+            case RIDES_BY_PICKUP_TIME:
+                return ridesByPickupTime.size();
+            default:
+                return -1;
+        }
     }
 
     @Override
     public int indexHeight(IndexName index) {
-        // TODO Bader
-        return -1;
+        switch (index) {
+            case RIDERS_BY_ID:
+                return ridersById.height();
+            case RIDERS_BY_NAME:
+                return ridersByName.height();
+            case RIDERS_BY_HOME_CITY:
+                return ridersByHomeCity.height();
+            case DRIVERS_BY_ID:
+                return driversById.height();
+            case DRIVERS_BY_PLATE:
+                return driversByPlate.height();
+            case DRIVERS_BY_VEHICLE_TYPE:
+                return driversByVehicleType.height();
+            case RIDES_BY_ID:
+                return ridesById.height();
+            case RIDES_BY_PICKUP_LOCATION:
+                return ridesByPickupLocation.height();
+            case RIDES_BY_PICKUP_TIME:
+                return ridesByPickupTime.height();
+            default:
+                return -1;
+        }
     }
 }
+
