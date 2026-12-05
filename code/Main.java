@@ -78,24 +78,99 @@ class main {
                     case 4:
                         printResults(system.getAllRidesAlphabetically());
                         break;
-                    case 5:
-                       
+                                        case 5:
+                        String personKind = readLine(input, "Rider or driver (R/D): ").toUpperCase();
+                        int personId = readInt(input, "ID: ");
+                        IPerson person;
+                        if (personKind.equals("R"))
+                            person = system.searchRiderById(personId);
+                        else if (personKind.equals("D"))
+                            person = system.searchDriverById(personId);
+                        else
+                            throw new IllegalArgumentException("choose R or D.");
+
+                        if (person == null)
+                            System.out.println("Person not found.");
+                        else
+                            printResults(person.getSchedule().inOrder());
                         break;
                     case 6:
-                        
+                        for (IndexName indexName : IndexName.values()) {
+                            int indexSize = system.indexSize(indexName);
+                            int smallestHeight = 0;
+                            while ((1 << smallestHeight) - 1 < indexSize)
+                                smallestHeight++;
+
+                            System.out.println(indexName + ": size = " + indexSize
+                                    + ", height = " + system.indexHeight(indexName)
+                                    + ", smallest possible height = " + smallestHeight);
+                        }
                         break;
                     case 7:
-                       
+                        int newRiderId = readInt(input, "Rider ID: ");
+                        String newName = readLine(input, "Full name: ");
+                        String newEmail = readLine(input, "Email: ");
+                        String newPhone = readLine(input, "Phone number: ");
+                        String newCity = readLine(input, "Home city: ");
+
+                        IRider newRider = new Rider(newRiderId, newName, newEmail, newPhone, newCity);
+                        if (system.addRider(newRider))
+                            System.out.println("Rider added.");
+                        else
+                            System.out.println("Could not add the rider.");
                         break;
                     case 8:
-                       
+                        IDateTime rangeFrom = readDateTime(input, "From");
+                        IDateTime rangeTo = readDateTime(input, "To");
+                        printResults(system.searchRidesByPickupTimeRange(rangeFrom, rangeTo));
                         break;
                     case 9:
-                        
+                        VehicleType availableType;
+                        try {
+                            availableType = VehicleType.valueOf(readLine(input,
+                                    "Vehicle type (SEDAN, LUXURY_SEDAN, SUV, VAN): ").toUpperCase());
+                        } catch (IllegalArgumentException e) {
+                            throw new IllegalArgumentException("vehicle type must be SEDAN, LUXURY_SEDAN, SUV or VAN.");
+                        }
+                        ITimeSlot availableSlot = new TimeSlot(readDateTime(input, "Pickup"),
+                                readDateTime(input, "Drop-off"));
+                        printResults(system.findAvailableDrivers(availableSlot, availableType));
                         break;
                     case 10:
-                        
+                        String rideType = readLine(input, "Private or shared (P/S): ").toUpperCase();
+                        if (!rideType.equals("P") && !rideType.equals("S"))
+                            throw new IllegalArgumentException("choose P or S.");
+
+                        String pickupLocation = readLine(input, "Pickup location: ");
+                        String dropoffLocation = readLine(input, "Drop-off location: ");
+                        ITimeSlot rideSlot = new TimeSlot(readDateTime(input, "Pickup"),
+                                readDateTime(input, "Drop-off"));
+                        int rideDriverId = readInt(input, "Driver ID: ");
+
+                        int newRideId;
+                        if (rideType.equals("P")) {
+                            int rideRiderId = readInt(input, "Rider ID: ");
+                            newRideId = system.schedulePrivateRide(pickupLocation, dropoffLocation, rideSlot,
+                                    rideRiderId, rideDriverId);
+                        } else {
+                            int riderCount = readInt(input, "Number of riders: ");
+                            if (riderCount < 2)
+                                throw new IllegalArgumentException("a shared ride needs at least two riders.");
+
+                            int[] rideRiderIds = new int[riderCount];
+                            for (int i = 0; i < riderCount; i++)
+                                rideRiderIds[i] = readInt(input, "Rider ID " + (i + 1) + ": ");
+
+                            newRideId = system.scheduleSharedRide(pickupLocation, dropoffLocation, rideSlot,
+                                    rideRiderIds, rideDriverId);
+                        }
+
+                        if (newRideId == -1)
+                            System.out.println("Could not add the ride.");
+                        else
+                            System.out.println("Ride added. Ride ID: " + newRideId);
                         break;
+
                     case 11:
                         int rideId = readInt(input, "Ride ID: ");
                         if (system.cancelRide(rideId)) 
@@ -157,6 +232,17 @@ class main {
 
     // input reading methods
 
+    
+
+    private static IDateTime readDateTime(Scanner input, String label) {
+        String text = readLine(input, label + " date/time (" + DATE_TIME_HINT + "): ");
+        try {
+            LocalDateTime t = LocalDateTime.parse(text, DATE_TIME_FORMAT);
+            return new DateTime(t.getYear(), t.getMonthValue(), t.getDayOfMonth(), t.getHour(), t.getMinute());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("date and time must look like " + DATE_TIME_HINT + ".");
+        }
+    }
 
 
     private static int readInt(Scanner input, String prompt) {
